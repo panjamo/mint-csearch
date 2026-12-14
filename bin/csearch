@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Volltextsuche über alte Claude-Code-Sessions.
 
-  claude-suche BEGRIFF [BEGRIFF ...]   alle Begriffe müssen vorkommen (Groß/klein egal)
-  claude-suche -a BEGRIFF              auch Befehle und Tool-Ausgaben durchsuchen
-  claude-suche -n 50 BEGRIFF           max. Treffer (Standard 20)
+  csearch BEGRIFF [BEGRIFF ...]        alle Begriffe müssen vorkommen (Groß/klein egal)
+  csearch -a BEGRIFF                   auch Befehle und Tool-Ausgaben durchsuchen
+  csearch -n 50 BEGRIFF                max. Treffer (Standard 20)
 
 Danach Nummer eingeben -> Session wird im richtigen Ordner fortgesetzt.
 """
