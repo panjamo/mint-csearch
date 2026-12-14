@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Volltextsuche über alte Claude-Code-Sessions.
+
+  claude-suche BEGRIFF [BEGRIFF ...]   alle Begriffe müssen vorkommen (Groß/klein egal)
+  claude-suche -a BEGRIFF              auch Befehle und Tool-Ausgaben durchsuchen
+  claude-suche -n 50 BEGRIFF           max. Treffer (Standard 20)
+
+Danach Nummer eingeben -> Session wird im richtigen Ordner fortgesetzt.
+"""
+import argparse, json, os, re, sys
+from datetime import datetime
+from pathlib import Path
+
+PROJ = Path.home() / ".claude" / "projects"
+NOISE = re.compile(r"<(system-reminder|local-command-[a-z]+|command-[a-z]+|bash-[a-z]+)>.*?</\1>", re.S)
+TTY = sys.stdout.isatty()
+B, H, D, R = ("\033[1m", "\033[1;33m", "\033[2m", "\033[0m") if TTY else ("",) * 4
+
+
+def texts(entry, alles):
+    """Liefert (rolle, text) aus einer Session-Zeile."""
+    typ = entry.get("type")
+    if typ not in ("user", "assistant"):
+        return
+    content = (entry.get("message") or {}).get("content")
+    if isinstance(content, str):
+        content = [{"type": "text", "text": content}]
+    for c in content or []:
+        if not isinstance(c, dict):
+            continue
+        t = c.get("type")
+        if t == "text":
+            yield typ, NOISE.sub("", c.get("text", ""))
+        elif alles and t == "tool_use":
+            yield "tool", json.dumps(c.get("input", {}), ensure_ascii=False)
+        elif alles and t == "tool_result":
+            r = c.get("content")
+            if isinstance(r, list):
+                r = " ".join(x.get("text", "") for x in r if isinstance(x, dict))
+            yield "ausgabe", str(r or "")
+
+
+def snippet(text, pat, breite=70):
+    m = pat.search(text)
+    a, e = max(0, m.start() - breite), min(len(text), m.end() + breite)
+    s = " ".join(text[a:e].split())
+    s = pat.sub(lambda x: f"{H}{x.group(0)}{R}", s)
+    return ("…" if a else "") + s + ("…" if e < len(text) else "")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Volltextsuche in Claude-Code-Sessions")
+    ap.add_argument("begriffe", nargs="+")
+    ap.add_argument("-a", "--alles", action="store_true", help="auch Tool-Aufrufe/-Ausgaben")
+    ap.add_argument("-n", type=int, default=20, help="max. Treffer (Standard 20)")
+    args = ap.parse_args()
+    pats = [re.compile(re.escape(b), re.I) for b in args.begriffe]
+    roh = [b.lower() for b in args.begriffe]
+
+    treffer = []
+    aktuell = os.environ.get("CLAUDE_CODE_SESSION_ID")  # laufende Session ausblenden
+    for f in PROJ.glob("*/*.jsonl"):
+        if f.stem == aktuell:
+            continue
+        try:
+            data = f.read_text(errors="replace")
+        except OSError:
+            continue
+        low = data.lower()
+        if not all(b in low for b in roh):  # schneller Vorfilter
+            continue
+        titel, cwd, gefunden, schnipsel = "", None, set(), []
+        for line in data.splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("type") == "ai-title":
+                titel = e.get("aiTitle", titel)
+            cwd = cwd or e.get("cwd")
+            for rolle, t in texts(e, args.alles):
+                hit = [p for p in pats if p.search(t)]
+                if hit:
+                    gefunden.update(p.pattern for p in hit)
+                    if len(schnipsel) < 3:
+                        schnipsel.append((rolle, snippet(t, hit[0])))
+        if len(gefunden) == len(pats):
+            treffer.append((f.stat().st_mtime, f.stem, titel, cwd, schnipsel))
+
+    if not treffer:
+        print("Keine Treffer.")
+        return
+    treffer.sort(reverse=True)
+    treffer = treffer[: args.n]
+    namen = {"user": "Du", "assistant": "Claude", "tool": "Befehl", "ausgabe": "Ausgabe"}
+    for i, (mt, sid, titel, cwd, sn) in enumerate(treffer, 1):
+        datum = datetime.fromtimestamp(mt).strftime("%d.%m.%Y %H:%M")
+        ort = (cwd or "?").replace(str(Path.home()), "~")
+        print(f"{B}[{i}] {titel or '(ohne Titel)'}{R}  {D}{datum} · {ort}{R}")
+        for rolle, s in sn:
+            print(f"     {D}{namen[rolle]}:{R} {s}")
+        print()
+
+    if not (TTY and sys.stdin.isatty()):
+        return
+    try:
+        wahl = input("Nummer zum Fortsetzen (Enter = beenden): ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return
+    if not wahl.isdigit() or not 1 <= int(wahl) <= len(treffer):
+        return
+    _, sid, _, cwd, _ = treffer[int(wahl) - 1]
+    if cwd and os.path.isdir(cwd):
+        os.chdir(cwd)
+    os.execvp("claude", ["claude", "--resume", sid])
+
+
+if __name__ == "__main__":
+    main()
