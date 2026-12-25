@@ -1,33 +1,35 @@
 # csearch
 
-Volltextsuche über alte Claude-Code-Sessions (`~/.claude/projects`), weil `/resume` nur Titel filtert.
+Volltextsuche über alte Claude-Code-Sessions. `/resume` durchsucht nur die Titel, `csearch` den ganzen Gesprächsverlauf.
 
-```
-csearch BEGRIFF [BEGRIFF ...]   alle Begriffe müssen vorkommen
-csearch -a BEGRIFF              auch Befehle und Tool-Ausgaben
-csearch -w BEGRIFF              nur ganze Wörter
+```bash
+csearch drucker treiber      # alle Begriffe müssen vorkommen, Groß/klein egal
+csearch -w 55                # nur ganze Wörter
+csearch -a apt install       # auch Befehle und deren Ausgaben durchsuchen
+csearch -n 50 drucker        # bis zu 50 Treffer (sonst 20)
 ```
 
-Nummer eingeben setzt die Session in ihrem Ordner fort.
+Zu jedem Treffer erscheinen Titel, Datum, Ordner und Textstellen. Die Nummer eingeben setzt die Session im richtigen Ordner fort.
+
+Gelesen wird nur `~/.claude/projects`, alles bleibt auf dem Rechner.
 
 ## Einrichten
 
-```
+Für Linux Mint / Ubuntu. Als normaler Benutzer, ohne sudo:
+
+```bash
 ./install.sh --pruefen   # zeigt nur, was fehlt
-./install.sh             # richtet ein, fragt vor sudo und vor dem Einschalten von Timern
+./install.sh             # richtet ein
 ```
 
-Beliebig oft ausführbar. Vorhandene andere Dateien werden als `.vorher` beiseitegelegt. Passwörter und Schlüssel
-sind nie im Repo; was von Hand nötig ist, steht am Ende der Ausgabe. `einrichten.sh` enthält die gemeinsamen
-Funktionen und ist in allen Repos gleich.
+Das Skript fragt, bevor es Pakete installiert, und lässt sich beliebig oft ausführen. Vorhandene andere Dateien
+legt es als `.vorher` beiseite. Was von Hand zu tun bleibt, steht am Ende der Ausgabe.
 
-## Aufbau
+Braucht nur Python 3 und Claude Code.
 
-- `bin/` → `~/.local/bin/`
+Installiert werden Verknüpfungen in dieses Repo: Den Ordner also behalten und Änderungen hier machen, sie wirken sofort.
 
-Änderungen immer hier machen, nicht die Verknüpfungen ersetzen (z. B. mit `sed -i`). Sie wirken sofort.
-`.desktop`-Dateien sind Vorlagen (`@HOME@`): nach Änderungen `./install.sh` ausführen.
+---
 
-## Geschichte
-
-Entstanden mit Claude Code. Die Commits vor dem 25.12.2026 sind nachträglich aus alten Sessions wiederhergestellt; Zwischenstände innerhalb weniger Minuten sind zusammengefasst.
+Entstanden mit [Claude Code](https://claude.com/claude-code). `einrichten.sh` enthält die Funktionen von `install.sh` und ist in allen
+meinen Repos gleich.
