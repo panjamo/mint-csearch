@@ -1,4 +1,4 @@
-# csearch
+# mint-csearch
 
 Volltextsuche über alte Claude-Code-Sessions. `/resume` durchsucht nur die Titel, `csearch` den ganzen Gesprächsverlauf.
 
@@ -18,6 +18,8 @@ Gelesen wird nur `~/.claude/projects`, alles bleibt auf dem Rechner.
 Für Linux Mint / Ubuntu. Als normaler Benutzer, ohne sudo:
 
 ```bash
+git clone https://github.com/panjamo/mint-csearch.git
+cd mint-csearch
 ./install.sh --pruefen   # zeigt nur, was fehlt
 ./install.sh             # richtet ein
 ```
