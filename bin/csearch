@@ -118,6 +118,8 @@ def main():
     if not wahl.isdigit() or not 1 <= int(wahl) <= len(treffer):
         return
     _, sid, _, cwd, _ = treffer[int(wahl) - 1]
+    if cwd and not os.path.isdir(cwd):   # Ordner hieß bis 25.12.2026 ~/develeop
+        cwd = cwd.replace("/develeop", "/develop", 1)
     if cwd and os.path.isdir(cwd):
         os.chdir(cwd)
     os.execvp("claude", ["claude", "--resume", sid])
