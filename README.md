@@ -31,6 +31,10 @@ Braucht nur Python 3 und Claude Code.
 
 Installiert werden Verknüpfungen in dieses Repo: Den Ordner also behalten und Änderungen hier machen, sie wirken sofort.
 
+## Lizenz
+
+[MIT](LICENSE)
+
 ---
 
 Entstanden mit [Claude Code](https://claude.com/claude-code). `einrichten.sh` enthält die Funktionen von `install.sh` und ist in allen
